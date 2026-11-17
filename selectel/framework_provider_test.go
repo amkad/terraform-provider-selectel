@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -105,6 +106,14 @@ func TestProviderServerSchema(t *testing.T) {
 			assert.Contains(t, resp.ResourceSchemas, "selectel_compute_volume_v3")
 			assert.Contains(t, resp.DataSourceSchemas, "selectel_compute_volume_v3")
 			assert.Contains(t, resp.DataSourceSchemas, "selectel_mux_test")
+			secretSchema := resp.EphemeralResourceSchemas["selectel_secretsmanager_secret_v1"]
+			require.NotNil(t, secretSchema)
+			require.Len(t, secretSchema.Block.Attributes, 3)
+			for _, attribute := range secretSchema.Block.Attributes {
+				assert.Equal(t, attribute.Name == "value", attribute.Sensitive, attribute.Name)
+				assert.Equal(t, attribute.Name == "value", attribute.Computed, attribute.Name)
+				assert.Equal(t, attribute.Name != "value", attribute.Required, attribute.Name)
+			}
 			for _, name := range []string{"selectel_filestorage_share_v2", "selectel_filestorage_share_access_v2"} {
 				assert.Contains(t, resp.ResourceSchemas, name)
 			}
@@ -160,6 +169,7 @@ func TestFrameworkProviderConfigureWithoutSDK(t *testing.T) {
 	assert.True(t, resp.Diagnostics.HasError())
 	assert.Nil(t, resp.ResourceData)
 	assert.Nil(t, resp.DataSourceData)
+	assert.Nil(t, resp.EphemeralResourceData)
 }
 
 // nullConfig is a configuration that sets none of the schema's attributes.
@@ -179,7 +189,8 @@ func nullConfig(t *testing.T, s *tfprotov6.Schema) *tfprotov6.DynamicValue {
 }
 
 // TestSchemaDocumentation is the schemadoc lint: every rule of a Framework
-// resource or data source must be stated in its attribute description.
+// resource, data source, or ephemeral resource must be stated in its attribute
+// description.
 // Run it alone with make schemadoc.
 func TestSchemaDocumentation(t *testing.T) {
 	ctx := context.Background()
@@ -202,6 +213,16 @@ func TestSchemaDocumentation(t *testing.T) {
 		source.Schema(ctx, datasource.SchemaRequest{}, &schemaResponse)
 		for _, problem := range schemadoc.Lint(schemaResponse.Schema) {
 			t.Errorf("data source %s: %s", metadata.TypeName, problem)
+		}
+	}
+	for _, newEphemeralResource := range p.EphemeralResources(ctx) {
+		res := newEphemeralResource()
+		var metadata ephemeral.MetadataResponse
+		res.Metadata(ctx, ephemeral.MetadataRequest{ProviderTypeName: "selectel"}, &metadata)
+		var schemaResponse ephemeral.SchemaResponse
+		res.Schema(ctx, ephemeral.SchemaRequest{}, &schemaResponse)
+		for _, problem := range schemadoc.Lint(schemaResponse.Schema) {
+			t.Errorf("ephemeral resource %s: %s", metadata.TypeName, problem)
 		}
 	}
 }

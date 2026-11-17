@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -29,7 +30,7 @@ type frameworkProvider struct {
 	version string
 }
 
-var _ provider.Provider = &frameworkProvider{}
+var _ provider.ProviderWithEphemeralResources = &frameworkProvider{}
 
 // ProviderServer returns the SDKv2 provider, upgraded to protocol 6, muxed
 // with the framework provider.
@@ -92,6 +93,7 @@ func (p *frameworkProvider) Configure(_ context.Context, _ provider.ConfigureReq
 
 	resp.ResourceData = config
 	resp.DataSourceData = config
+	resp.EphemeralResourceData = config
 }
 
 func (p *frameworkProvider) Resources(_ context.Context) []func() resource.Resource {
@@ -125,6 +127,12 @@ func (p *frameworkProvider) DataSources(_ context.Context) []func() datasource.D
 		filestorage.NewAvailabilityZonesDataSource,
 		images.NewImageDataSource,
 		images.NewImageIDsDataSource,
+	}
+}
+
+func (p *frameworkProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {
+	return []func() ephemeral.EphemeralResource{
+		newEphemeralSecretsManagerSecretV1,
 	}
 }
 

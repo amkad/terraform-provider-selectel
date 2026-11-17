@@ -6,7 +6,7 @@ TFPLUGINDOCS_VERSION?=v0.25.0
 TFPLUGINDOCS=go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@$(TFPLUGINDOCS_VERSION)
 MISSPELL_VERSION?=v0.8.0
 MISSPELL=go run github.com/golangci/misspell/cmd/misspell@$(MISSPELL_VERSION)
-DOCS_EXAMPLES=$(wildcard examples/resources/selectel_* examples/data-sources/selectel_*)
+DOCS_EXAMPLES=$(wildcard examples/resources/selectel_* examples/data-sources/selectel_* examples/ephemeral-resources/selectel_*)
 
 default: build
 

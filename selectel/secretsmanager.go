@@ -1,12 +1,27 @@
 package selectel
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/selectel/secretsmanager-go"
 )
+
+// SecretsManagerClient authenticates with a fresh project-scoped token for
+// ephemeral secret reads.
+func (c *Config) SecretsManagerClient(ctx context.Context, projectID string) (*secretsmanager.Client, error) {
+	endpoint, token, err := c.projectEndpoint(ctx, projectID, c.AuthRegion, SecretsManager)
+	if err != nil {
+		return nil, err
+	}
+
+	return secretsmanager.New(
+		secretsmanager.WithAuthOpts(&secretsmanager.AuthOpts{KeystoneToken: token}),
+		secretsmanager.WithCustomURLSecrets(endpoint),
+	)
+}
 
 func getSecretsManagerClient(d *schema.ResourceData, meta any) (*secretsmanager.Client, diag.Diagnostics) {
 	config := meta.(*Config)
